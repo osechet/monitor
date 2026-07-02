@@ -46,6 +46,26 @@ schema changes.
 
 ## Running locally
 
+### Whole stack (Docker Compose)
+
+Spins up PostGIS, applies migrations, and builds/runs the server, all wired
+together — the fastest way to try the API end to end:
+
+```sh
+docker compose up -d --build
+curl localhost:8080/healthz
+```
+
+This starts three services: `db` (PostGIS), `migrate` (applies
+`migrations/*.sql` and exits), and `server` (waits on both, then listens on
+`localhost:8080`). Re-run `docker compose up -d --build` after code changes
+to rebuild the server image. Tear down with `docker compose down` (add `-v`
+to also drop the database volume).
+
+### Server on the host, DB in Docker
+
+Useful when iterating on the Go code without rebuilding a container each time:
+
 ```sh
 docker compose up -d db
 psql "postgres://monitor:monitor@localhost:5432/monitor" -f migrations/0001_init.sql

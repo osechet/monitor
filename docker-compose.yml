@@ -15,5 +15,32 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    image: postgis/postgis:16-3.4
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./migrations:/migrations:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - "for f in /migrations/*.sql; do psql \"$$DATABASE_URL\" -v ON_ERROR_STOP=1 -f \"$$f\"; done"
+    environment:
+      DATABASE_URL: postgres://monitor:monitor@db:5432/monitor
+      PGPASSWORD: monitor
+
+  server:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://monitor:monitor@db:5432/monitor
+      HTTP_ADDR: :8080
+
 volumes:
   db-data:
